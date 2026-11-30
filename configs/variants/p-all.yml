@@ -1,0 +1,13 @@
+# RQ1: all-at-once strategy (P_all), no refinement.
+mapping:
+  option: 1
+  check_RA_constraints: false
+  fewshot_learning: false
+  use_ra_descriptions: false
+  recreate_mapping_with_llm: true
+  break_after_recreate: false
+  use_chunking: true
+  use_semantic_filter: true
+  semantic_top_k: 6
+  mapping_knowledge_top_k: 5
+  mapping_knowledge_weight: 0.7

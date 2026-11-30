@@ -3,7 +3,7 @@ PROMPT EXAMPLE — Option 2: Map One Node Per Call
 ========================================================
 
 This file shows a concrete example of the prompt sent to the LLM under
-Option 2 (option: 2 in LLM_mapping_RA.yml). In this mode, RAMD issues a
+Option 2 (`option: 2`, variants p-comp and ramd*). In this mode, RAMD issues a
 separate LLM call for each node in the graph (the "target node"), providing
 only that node's neighbors as local context. This is the default and
 best-performing mode in the paper.

@@ -86,23 +86,7 @@ public abstract class EpsilonStandaloneExample {
 		return module.execute();
 	}
 	
-	// protected EmfModel createEmfModel(String name, String model, 
-	// 		String metamodel, boolean readOnLoad, boolean storeOnDisposal) 
-	// 				throws EolModelLoadingException, URISyntaxException {
-	// 	EmfModel emfModel = new EmfModel();
-	// 	StringProperties properties = new StringProperties();
-	// 	properties.put(EmfModel.PROPERTY_NAME, name);
-	// 	properties.put(EmfModel.PROPERTY_FILE_BASED_METAMODEL_URI,
-	// 			getFileURI(metamodel).toString());
-	// 	properties.put(EmfModel.PROPERTY_MODEL_URI, 
-	// 			getFileURI(model).toString());
 		
-	// 	properties.put(EmfModel.PROPERTY_READONLOAD, readOnLoad + "");
-	// 	properties.put(EmfModel.PROPERTY_STOREONDISPOSAL, 
-	// 			storeOnDisposal + "");
-	// 	emfModel.load(properties, (IRelativePathResolver) null);
-	// 	return emfModel;
-	// }
 
 	protected EmfModel createEmfModel(String name, String model, 
 			String metamodel, boolean readOnLoad, boolean storeOnDisposal) 
@@ -143,21 +127,6 @@ public abstract class EpsilonStandaloneExample {
 	}
 
 
-	// protected EmfModel createEmfModelByURI(String name, String model, 
-	// 		String metamodel, boolean readOnLoad, boolean storeOnDisposal) 
-	// 				throws EolModelLoadingException, URISyntaxException {
-	// 	EmfModel emfModel = new EmfModel();
-	// 	StringProperties properties = new StringProperties();
-	// 	properties.put(EmfModel.PROPERTY_NAME, name);
-	// 	properties.put(EmfModel.PROPERTY_METAMODEL_URI, metamodel);
-	// 	properties.put(EmfModel.PROPERTY_MODEL_URI, 
-	// 			getFileURI(model).toString());
-	// 	properties.put(EmfModel.PROPERTY_READONLOAD, readOnLoad + "");
-	// 	properties.put(EmfModel.PROPERTY_STOREONDISPOSAL, 
-	// 			storeOnDisposal + "");
-	// 	emfModel.load(properties, (IRelativePathResolver) null);
-	// 	return emfModel;
-	// }
 
 	protected EmfModel createEmfModelByURI(String name, String model, 
 			String metamodel, boolean readOnLoad, boolean storeOnDisposal) 

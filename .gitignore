@@ -14,3 +14,11 @@ venv/
 
 # Java
 *.log
+
+# Pipeline outputs (runs, weaving models, regenerated data)
+out/
+
+# Python packaging
+*.egg-info/
+build/
+dist/

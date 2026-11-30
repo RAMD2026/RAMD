@@ -1,0 +1,25 @@
+# RQ3: RAMD + Known Mappings (GPT-4o-mini).
+mapping:
+  option: 2
+  check_RA_constraints: true
+  fewshot_learning: true
+  use_ra_descriptions: true
+  recreate_mapping_with_llm: true
+  break_after_recreate: false
+  use_chunking: false
+  use_semantic_filter: true
+  semantic_top_k: 6
+  mapping_knowledge_top_k: 5
+  mapping_knowledge_weight: 0.7
+
+# Per-domain settings used in the paper runs.
+domain_overrides:
+  iot:
+    mapping:
+      semantic_top_k: 5
+      break_after_recreate: false
+  sp:
+    mapping:
+      semantic_top_k: 3
+      mapping_knowledge_top_k: 3
+      break_after_recreate: true

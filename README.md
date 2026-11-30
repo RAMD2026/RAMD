@@ -2,27 +2,192 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20829399.svg)](https://doi.org/10.5281/zenodo.20829399)
 
-Replication package for the paper:
+Artifact of the ICSE 2027 paper:
 
-> **Discovering the Relation Between Architectural Models and Reference Architectures**  
-> Thi Dinh Tran, Maria Teresa Rossi, Ludovico Iovino, Leonardo Mariani  
-> 49th IEEE/ACM International Conference on Software Engineering (ICSE 2027)
-
-- GitHub: [https://github.com/RAMD2026/RAMD](https://github.com/RAMD2026/RAMD)
-- Zenodo archive: [https://doi.org/10.5281/zenodo.20829399](https://doi.org/10.5281/zenodo.20829399)
+> **Discovering the Relation Between Architectural Models and Reference Architectures**
+> Thi Dinh Tran, Maria Teresa Rossi, Ludovico Iovino, Leonardo Mariani
+> 49th IEEE/ACM International Conference on Software Engineering (ICSE 2027), Research Track
 
 ---
 
-## Overview
+## Purpose
 
-RAMD is an LLM-based pipeline that automatically maps components of an AADL architectural model to components in a Reference Architecture (RA). It combines:
+RAMD maps the components of an AADL architectural model to the components of a Reference Architecture (RA). It combines model preprocessing, retrieval of RA components and known mappings, LLM prompting, and an RA compliance-checking loop (paper, Sec. III, Fig. 2).
 
-- **Model preprocessing** — strips noise from AADL models and retains semantically meaningful elements.
-- **Retrieval-Augmented Generation (RAG)** — embeds RA component descriptions and historical mappings into a vector index to provide relevant context to the LLM.
-- **Structured LLM prompting** — two prompting strategies: map all nodes at once (Option 1) or one node at a time (Option 2).
-- **RA compliance-guided iterative refinement** — an external checker validates the candidate mapping against RA structural constraints and returns violations to the LLM as feedback for the next iteration.
+The artifact contains:
 
-We evaluate RAMD on **64 open-source AADL models** spanning three Reference Architectures from the IoT, Autonomous Driving, and Smart Parking domains. RAMD achieves **85.8% mapping accuracy**, outperforming the strongest baseline by **44.6 percentage points**.
+- the RAMD pipeline (`ramd/`) with one command per pipeline step;
+- the RA compliance checker (`java/`, Eclipse Epsilon/EMF);
+- the dataset: 64 AADL models, 3 RAs, ground truth and known mappings (`data/`);
+- the three baselines of RQ5 (`baselines/`);
+- the raw results of RQ1–RQ6 and the scripts for Fig. 4, Fig. 5 and Cliff's delta (`results/`);
+- the paper (`paper/ICSE_2027.pdf`).
+
+## Badges Claimed
+
+- **Available**: archived on Zenodo with a DOI; open licenses (MIT code, CC BY 4.0 data).
+- **Functional**: every pipeline step runs with one command; an offline smoke test checks the installation; all raw results of the paper are included and the figures and statistics are regenerated from them.
+- **Reusable**: Docker image and pinned dependencies; settings in YAML (`configs/`); new RAs or models plug in through `data/` and `configs/domains/`; step-level commands (`retrieve`, `prompt`, `validate`, `--trace`) expose intermediate results.
+
+## Provenance
+
+- Archive (DOI): https://doi.org/10.5281/zenodo.20829399
+- Source: https://github.com/RAMD2026/RAMD
+- Paper: [`paper/ICSE_2027.pdf`](paper/ICSE_2027.pdf)
+
+## Data
+
+| Folder | Content |
+|---|---|
+| `data/graphs/` | AADL model graphs (components, ports, connections, containment), one JSON per RA domain |
+| `data/ra/` | Per RA: structural model (`.ecore`, used by the checker), grammar (`.gramm`), textual specification (`_ra_components.txt`) |
+| `data/cleaned/{iot,sdc,sp}/` | Cleaned Models with ground truth: 25 IoT, 10 Self-driving Car, 29 Smart Parking |
+| `data/known_mappings/` | Labeled component-to-RA mappings (ground truth source, Known Mappings DB) |
+
+- Source: [Mining Architectural Models in the Wild: A Curated Dataset of AADL Models](https://github.com/dinhtranthi/aadl-architectural-models-dataset) (open-source AADL models from public repositories).
+- License: CC BY 4.0 ([`data/LICENSE`](data/LICENSE)).
+- Ethics: no human subjects, no personal data; IRB not applicable.
+- Size: about 6 MB.
+
+---
+
+## Setup
+
+**Hardware.** x86_64 or arm64 CPU, 8 GB RAM, 5 GB disk. No GPU.
+
+**Software.** Docker (recommended), or Python 3.9–3.11 and Java 8+.
+
+**Network.** Only `ramd map` and `ramd run` need internet and an OpenAI API key. All other commands run offline (outside Docker, the first run downloads the embedding model, about 90 MB).
+
+### Option A: Docker
+
+```bash
+docker build -t ramd .
+```
+
+```bash
+docker run --rm ramd
+```
+
+The second command runs the smoke test (see Usage).
+
+### Option B: local
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+pip install -e .
+```
+
+The second command provides the `ramd` command. The checker is precompiled (`java/bin/`); to rebuild it: `cd java && javac -source 8 -target 8 -cp "lib/*" -d bin $(find src -name '*.java')`.
+
+### OpenAI API key (LLM runs only)
+
+Copy `.env.example` to `.env` and set `OPENAI_API_KEY`, or `export OPENAI_API_KEY=<key>`. With Docker, add `--env-file .env`.
+
+---
+
+## Usage
+
+### Quick start: smoke test (about 1 minute, no API key)
+
+```bash
+./scripts/smoke_test.sh
+```
+
+Expected output:
+
+```
+OK    preprocess
+OK    ra-db
+OK    km-db
+OK    retrieve
+OK    prompt
+OK    validate
+OK    evaluate
+OK    baselines
+
+Smoke test passed.
+```
+
+Logs: `out/smoke/`.
+
+### One command per pipeline step
+
+`ramd <command> -h` lists the options. `--domain` is `iot`, `sdc` or `sp`. `--model` is a model file name or graph id (any unique substring). `--verbose` prints debug output.
+
+| Step (paper) | Command | API key |
+|---|---|---|
+| Model Preprocessing (III-A) | `ramd preprocess --domain iot --model <M> --component <C>` | no |
+| RA Embedding (III-B) | `ramd ra-db --domain iot` | no |
+| Known Mappings Embedding (III-B) | `ramd km-db --domain iot --model <M>` | no |
+| Component Retrieval (III-D) | `ramd retrieve --domain iot --model <M> --component <C>` | no |
+| Mapping Generation prompt (III-C) | `ramd prompt --domain iot --variant ramd-km --model <M> --component <C>` | no |
+| RA Compliance Validation (III-E) | `ramd validate --domain iot --model <M> --mapping ground-truth` | no |
+| Full loop, one model | `ramd map --domain iot --variant ramd-km --model <M> --trace` | yes |
+| Full loop, domain(s) | `ramd run --domain iot\|sdc\|sp\|all --variant ramd-km [--reps 5]` | yes |
+| Accuracy, tokens, runtime | `ramd evaluate out/runs results/RQ3_known_mappings` | no |
+| Baselines (RQ5) | `ramd baselines --domain all` | no |
+
+Example on the paper's running example (Fig. 1):
+
+```bash
+M=An-AADL-Model-of-Smart-Home-System_smart_home_system
+ramd preprocess --domain iot --model $M --component zigbee_device_controller
+ramd retrieve   --domain iot --model $M --component zigbee_device_controller
+ramd prompt     --domain iot --variant ramd-km --model $M --component zigbee_device_controller
+ramd validate   --domain iot --model $M --mapping ground-truth
+ramd map        --domain iot --variant ramd-km --model $M --trace
+```
+
+`ramd map` on this model: 20K–100K tokens, 0.5–2 minutes with GPT-4o-mini (depends on the number of refinement iterations). `--trace` writes one JSON line per event (candidates and choice per component, candidate mapping, reconstruction, compliance result) to `out/trace/` and prints a per-iteration summary.
+
+With Docker:
+
+```bash
+docker run --rm --env-file .env -v "$PWD/out:/ramd/out" ramd ramd map --domain iot --variant ramd-km --model $M --trace
+```
+
+### Variants (paper configurations)
+
+| Variant | Paper |
+|---|---|
+| `p-all`, `p-comp` | RQ1: all-at-once and per-component strategies |
+| `ramd`, `ramd-noCC`, `ramd-noFS`, `ramd-noMR`, `ramd-noSpec` | RQ2: ablation |
+| `ramd-km` | RQ3, RQ5: RAMD+KM, GPT-4o-mini |
+| `ramd-km-4o` | RQ6: RAMD+KM, GPT-4o |
+
+Settings: `configs/base.yml`, `configs/variants/<variant>.yml`, `configs/domains/<domain>.yml`.
+
+### Reproducing the paper
+
+Figures and statistics from the stored results (no API key):
+
+```bash
+cd results && python compute_cliffs_delta.py   # Cliff's delta -> cliffs_delta_*.csv
+```
+
+```bash
+cd results/plot && python RQ2.py               # Fig. 4 (ablation) -> RQ2_ablation.pdf
+```
+
+```bash
+cd results/plot && python RQ4.py               # Fig. 5 (baselines) -> RQ5.pdf
+```
+
+`compute_cliffs_delta.py` reads the per-run accuracies in `results/RA Component mapping - statistical_analysis.csv`.
+
+Stored results of each RQ: `results/RQ1_strategy`, `RQ2_ablation`, `RQ3_known_mappings`, `RQ4_complexity`, `RQ5_baselines`, `RQ6_model_capacity`. Summary table:
+
+```bash
+ramd evaluate results/RQ1_strategy results/RQ2_ablation results/RQ3_known_mappings results/RQ6_model_capacity
+```
+
+New runs (API key): `ramd run --domain all --variant <v> --reps 5` per variant and `ramd baselines --domain all`, then `ramd evaluate out/runs`. One repetition of `ramd-km` on all 64 models takes about 3M tokens and 2 hours with GPT-4o-mini; the paper uses 5 repetitions (`--reps 5`, about 15M tokens and 10 hours sequentially, less with `--parallel`). LLM outputs are not deterministic; results vary slightly between runs.
+
+RQ4 (complexity correlation): see [`results/RQ4_complexity/README.md`](results/RQ4_complexity/README.md).
 
 ---
 
@@ -30,255 +195,77 @@ We evaluate RAMD on **64 open-source AADL models** spanning three Reference Arch
 
 ```
 RAMD/
-├── main.py                      # Entry point — orchestrates the mapping pipeline
-├── mapping_core.py              # Core logic for Option 1 and Option 2 mapping loops
-├── prompts.py                   # Prompt builders and few-shot examples
-├── llm_clients.py               # LLM client wrappers (OpenAI, etc.)
-├── graph_utils.py               # AADL model and RA graph loading utilities
-├── semantic_utils.py            # RAG: semantic indexing and retrieval
-├── scoring.py                   # Accuracy computation
-├── config_utils.py              # Configuration loading
-├── text_utils.py                # Text normalization utilities
-├── LLM_mapping_RA.yml           # Main configuration file (edit this to run experiments)
-│
-├── RA/                          # Reference Architecture definitions
-│   ├── iot.ecore                # RA structural model — IoT Device System
-│   ├── iot_ra_components.txt    # RA textual specification — IoT Device System
-│   ├── smartparking.ecore       # RA structural model — Smart Parking System
-│   ├── smartparking_ra_components.txt
-│   ├── autonomous_driving_system.ecore
-│   └── autonomous_driving_system_ra_components.txt
-│
-├── mapping_data/                # Input data and RAG knowledge bases
-│   ├── iot_mapping_files/           # 25 IoT AADL models (JSON)
-│   ├── SMART_PARKING_mapping_files/ # 29 Smart Parking AADL models (JSON)
-│   ├── SELF_DRIVING_CAR_mapping_files/ # 10 Autonomous Driving AADL models (JSON)
-│   ├── iot_ra_component_mapping_labels.csv        # Historical mappings for RAG (IoT)
-│   ├── all_SMART_PARKING_connection_components_with_ra_component.csv
-│   └── all_SELF_DRIVING_CAR_connection_components_with_ra_component.csv
-│
-├── baselines/                   # Baseline implementations
-│   ├── tfidf_lexical_matching.py    # TF-IDF lexical baseline
-│   ├── sentence_embedding_matching.py # Sentence embedding baseline
-│   └── structural_matching.py       # Graph-structural baseline
-│
-├── results/                     # Experiment results (RQ1–RQ5) and analysis scripts
-│   ├── compute_cliffs_delta.py  # Statistical analysis script
-│   ├── plot/                    # Plot generation scripts (RQ2, RQ4)
-│   └── RQ_complexity_correlation/ # Additional analysis: model complexity vs. accuracy
-│
-├── experiments/
-│   └── ra_incompatibility_test/ # Additional experiment: models paired with an incompatible RA
-│
-├── java/                        # RA compliance checker (Epsilon/EMF)
-│   ├── bin/                     # Compiled Java classes and metamodels
-│   └── lib/                     # JAR dependencies (EMF, Epsilon)
-│
-└── prompt_examples/
-    ├── prompt_option1_all_nodes.txt      # Example prompt for Option 1 (map all nodes)
-    └── prompt_option2_per_component.txt  # Example prompt for Option 2 (map one node)
+├── ramd/                 # Pipeline and `ramd` CLI
+├── configs/              # base.yml, domains/, variants/
+├── data/                 # graphs, RAs, Cleaned Models, known mappings (CC BY 4.0)
+├── java/                 # RA compliance checker (Epsilon EVL on EMF); third-party JARs in java/lib/
+├── baselines/            # TF-IDF, sentence-embedding and structural baselines
+├── results/              # Raw results RQ1–RQ6, Fig. 4/5 scripts, Cliff's delta
+├── experiments/ra_incompatibility_test/  # Models paired with an incompatible RA (Sec. VI)
+├── prompt_examples/      # Example prompts (P_all, P_comp)
+├── scripts/smoke_test.sh # Offline installation check
+├── paper/ICSE_2027.pdf
+└── Dockerfile, requirements.txt, pyproject.toml
 ```
 
----
-
-## Requirements
-
-### Python
-
-- Python 3.9+
-- Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-### Java (RA Compliance Checker)
-
-The compliance checker uses Eclipse Epsilon and EMF. The required JARs are bundled in `java/lib/`, and pre-compiled classes are provided in `java/bin/`, so no build step is needed to run RAMD.
-
-To recompile the Java sources (e.g., after modifying them):
-
-```bash
-cd java
-javac -cp "lib/*" -d bin $(find src -name '*.java')
-```
-
-Requires Java 11+.
-
----
-
-## Configuration
-
-All experiment settings are controlled by [`LLM_mapping_RA.yml`](LLM_mapping_RA.yml). Key options:
-
-| Parameter | Description |
-|---|---|
-| `ra_ecore_file` | Path to the RA structural model (`.ecore`) |
-| `input_folder` | Folder containing input AADL models (`.json`) |
-| `ra_description_file` | Path to the RA textual specification |
-| `option` | `1` = map all nodes at once; `2` = map one node at a time |
-| `check_RA_constraints` | Enable RA compliance-guided iterative refinement |
-| `fewshot_learning` | Include few-shot examples in prompts |
-| `use_ra_descriptions` | Append RA component descriptions to prompts |
-| `use_semantic_filter` | Enable RAG (requires `mapping_knowledge_csv_path`) |
-| `mapping_knowledge_csv_path` | CSV of historical mappings for RAG retrieval |
-| `max_iterations` | Maximum refinement iterations per model |
-| `models[].provider` | LLM provider (`openai`) |
-| `models[].model` | Model identifier (e.g., `gpt-4o`, `gpt-4o-mini`) |
-
-Set your OpenAI API key as an environment variable:
-
-```bash
-export OPENAI_API_KEY=<your-key>
-```
-
-A template is provided in [`.env.example`](.env.example).
-
----
-
-## Running RAMD
-
-### Full pipeline (RAMD — best configuration)
-
-Edit `LLM_mapping_RA.yml` to select the target domain, then run:
-
-```bash
-python main.py
-```
-
-Results are written to `results/<run_folder>/`.
-
-### Example: IoT domain with Option 2 + RAG + Constraints
-
-```yaml
-data:
-  ra_ecore_file: "RA/iot.ecore"
-  input_folder: "mapping_data/iot_mapping_files"
-  ra_description_file: "RA/iot_ra_components.txt"
-  output_folder: "results"
-
-mapping:
-  option: 2
-  check_RA_constraints: true
-  fewshot_learning: true
-  use_ra_descriptions: true
-  use_semantic_filter: true
-  mapping_knowledge_csv_path: "mapping_data/iot_ra_component_mapping_labels.csv"
-  max_iterations: 30
-
-models:
-  - name: "chatgpt"
-    provider: "openai"
-    model: "gpt-4o-mini"
-    temperature: 0
-```
-
-### Running Baselines
-
-```bash
-python baselines/tfidf_lexical_matching.py
-python baselines/sentence_embedding_matching.py
-python baselines/structural_matching.py
-```
-
----
-
-## Dataset
-
-The AADL models used in our experiments are drawn from a curated, publicly available dataset:
-
-> **Mining Architectural Models in the Wild: A Curated Dataset of AADL Models**  
-> GitHub: [https://github.com/dinhtranthi/aadl-architectural-models-dataset](https://github.com/dinhtranthi/aadl-architectural-models-dataset)
-
-The pre-processed JSON representations of these models — with ground truth mappings between AADL components and RA components — are included in `mapping_data/`.
-
----
+Generated files go to `out/` (git-ignored).
 
 ## Data Format
 
-Each input file in `mapping_data/*/` is a JSON file representing one AADL model graph together with its ground truth mappings to RA components, with the following structure:
+Cleaned Model (`data/cleaned/<domain>/*.json`):
 
 ```json
 {
-  "graph_id": "<model_filename>",
-  "nodes": [
-    { "id": "<node_id>", "name": "<component_name>", "category": "<aadl_type>" }
-  ],
-  "edges": [
-    { "source": "<node_id>", "target": "<node_id>" }
-  ],
-  "ra_components": [
-    { "id": "<ra_id>", "name": "<ra_component_name>" }
-  ],
-  "ra_edges": [["<ra_id>", "<ra_id>"], ...],
-  "ground_truth": { "<node_id>": "<ra_component_id>" }
+  "graph_id": "<AADL model>.aaxl2",
+  "ra_reference": {
+    "name": "<RA name>",
+    "components": [{"id": "comp.gateway", "name": "Gateway", "mandatory": true, "parent_id": null, "...": "..."}],
+    "connectors": [{"id": "conn.x-y", "source": "comp.x", "target": "comp.y", "bidirectional": false}]
+  },
+  "nodes": [{
+    "id": "comp_main_controller", "name": "MAIN_CONTROLLER", "category": "process",
+    "classifier": "...", "ports": ["..."],
+    "ra_mappings": [{"ra_name": "IoTIM", "ra_id": "comp.iotim", "confidence": 1, "...": "..."}]
+  }],
+  "edges": [{"source": "comp_a", "target": "comp_b", "type": "connection", "src_port": "...", "dst_port": "..."}],
+  "meta": {"source_graphs_file": "...", "source_ra_grammar": "...", "source_mapping_labels": "..."}
 }
 ```
 
----
+`nodes[].ra_mappings` is the ground truth (a component may have several correct RA components).
 
 ## Output Format
 
-Each model result is saved as a JSON file in `results/<run_folder>/thread1/`:
+One JSON per model and repetition in `out/runs/<domain>/<variant>/thread<N>/`:
 
 ```json
 {
   "graph_id": "...",
-  "predicted_mapping": { "<node_name>": "<ra_component_name>" },
-  "total_score": 0.85,
+  "predicted_mapping": {"<component>": "<RA component>"},
   "avg_score": 0.85,
-  "per_node_scores": { "<node_name>": 1.0 },
+  "per_node_scores": {"<component>": 1.0},
   "check_constraints_log": "...",
-  "execution_time_seconds": 12.34
+  "total_llm_cost": 21886,
+  "execution_time_seconds": 34.7,
+  "config": {"...": "..."}
 }
 ```
 
-A `summary_all_threads.json` with aggregate micro/macro accuracy scores is written to the run folder.
+`avg_score` is the model accuracy; `total_llm_cost` is the token count. `summary_all_threads.json` holds macro/micro accuracy over all models.
 
----
+## Additional Experiment
 
-## Prompt Examples
-
-- [`prompt_option1_all_nodes.txt`](prompt_examples/prompt_option1_all_nodes.txt) — illustrates the prompt sent to the LLM in Option 1 (all nodes mapped in one call), including graph structure, RA component descriptions, few-shot examples, and constraint feedback.
-- [`prompt_option2_per_component.txt`](prompt_examples/prompt_option2_per_component.txt) — illustrates the prompt sent to the LLM in Option 2 (one target node mapped per call).
-
----
-
-## Reproducing Paper Results
-
-To reproduce Table II (RQ3 — overall accuracy):
-
-1. Run RAMD with `option: 2`, `check_RA_constraints: true`, `fewshot_learning: true`, `use_ra_descriptions: true`, `use_semantic_filter: true` for each of the three domains.
-2. Run each baseline script for the same input folders.
-3. Compare `avg_macro_score` values in the generated `summary_all_threads.json` files.
-
-Statistical tests (Cliff's delta) can be reproduced with:
+[`experiments/ra_incompatibility_test/`](experiments/ra_incompatibility_test/): IoT models paired with the Smart Parking RA (Sec. VI). Results: [`REPORT.md`](experiments/ra_incompatibility_test/REPORT.md).
 
 ```bash
-python results/compute_cliffs_delta.py
+python experiments/ra_incompatibility_test/build_mismatched_inputs.py
+python experiments/ra_incompatibility_test/run_experiment.py        # API key
+python experiments/ra_incompatibility_test/analyze_incompatibility.py
 ```
-
----
-
-## Additional Experiments
-
-Two additional analyses complement the research questions in the paper:
-
-- [`experiments/ra_incompatibility_test/`](experiments/ra_incompatibility_test/): runs the unmodified RAMD pipeline on IoT models paired with the Smart Parking RA, to check that RAMD flags models that are incompatible with the selected reference architecture. See [`REPORT.md`](experiments/ra_incompatibility_test/REPORT.md) for the results.
-
-  ```bash
-  python3 experiments/ra_incompatibility_test/build_mismatched_inputs.py
-  python3 experiments/ra_incompatibility_test/run_experiment.py
-  python3 experiments/ra_incompatibility_test/analyze_incompatibility.py
-  ```
-
-- [`results/RQ_complexity_correlation/`](results/RQ_complexity_correlation/): correlates model complexity (size, connectivity, hierarchy depth, naming ambiguity) with mapping accuracy. See its [`README.md`](results/RQ_complexity_correlation/README.md) for the metrics and how to run the scripts.
 
 ---
 
 ## Citation
-
-If you use RAMD in your research, please cite:
 
 ```bibtex
 @inproceedings{tran2027ramd,
@@ -289,8 +276,10 @@ If you use RAMD in your research, please cite:
 }
 ```
 
----
+Machine-readable: [`CITATION.cff`](CITATION.cff).
 
 ## License
 
-The source code in this repository is released under the [MIT License](LICENSE). Third-party libraries bundled in `java/lib/` (Eclipse Epsilon, EMF and their dependencies) remain under their own licenses (mainly the Eclipse Public License).
+- Code: [MIT](LICENSE).
+- Data (`data/`): [CC BY 4.0](data/LICENSE).
+- Third-party JARs (`java/lib/`): EPL-2.0 and BSD-3-Clause, see [`java/lib/THIRD_PARTY.md`](java/lib/THIRD_PARTY.md).

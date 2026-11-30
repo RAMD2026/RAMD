@@ -3,7 +3,7 @@ PROMPT EXAMPLE — Option 1: Map All Nodes in One Call
 ========================================================
 
 This file shows a concrete example of the prompt sent to the LLM under
-Option 1 (option: 1 in LLM_mapping_RA.yml). In this mode, RAMD asks the
+Option 1 (`option: 1`, variant p-all). In this mode, RAMD asks the
 LLM to assign a Reference Architecture component to every node in the
 graph in a single request.
 

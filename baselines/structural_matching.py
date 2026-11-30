@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import json
 import time
 import argparse
@@ -345,10 +346,26 @@ def find_json_files(input_dir):
     return files
 
 
+def domain_paths(method: str):
+    """CLI: --domain/--out -> (cleaned-model folder, RA_spec file, output folder)."""
+    import argparse
+    import sys
+    repo_root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(repo_root))
+    from ramd.config_utils import DOMAINS, load_domain_config
+    ap = argparse.ArgumentParser(description=f"Baseline: {method}.")
+    ap.add_argument("--domain", required=True, choices=DOMAINS)
+    ap.add_argument("--out", help=f"Output folder (default: out/baselines/<domain>/{method}).")
+    args = ap.parse_args()
+    os.chdir(repo_root)
+    data = load_domain_config(args.domain)["data"]
+    out = args.out or os.path.join("out", "baselines", args.domain, method)
+    return data["input_folder"], data["ra_description_file"], out
+
+
 def main():
 
-    input_dir = "mapping_data/SMART_PARKING_mapping_files"
-    output_dir = "smartparking_output_structural_matching"
+    input_dir, _, output_dir = domain_paths("structural_matching")
 
     os.makedirs(output_dir, exist_ok=True)
     

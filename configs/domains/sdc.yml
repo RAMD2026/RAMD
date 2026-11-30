@@ -1,0 +1,12 @@
+# Self-driving Car System RA, 10 models.
+data:
+  ra_ecore_file: data/ra/autonomous_driving_system.ecore
+  ra_gramm_file: data/ra/autonomous_driving_system.gramm
+  ra_description_file: data/ra/autonomous_driving_system_ra_components.txt
+  input_folder: data/cleaned/sdc
+  file_glob: "*.json"
+  known_mappings_csv: data/known_mappings/all_SELF_DRIVING_CAR_connection_components_with_ra_component.csv
+  preprocess:
+    graphs_file: data/graphs/SELF_DRIVING_CAR_graphs.json
+    top_level_ra_only: false   # keep only top-level RA components
+    global_label_fallback: true

@@ -36,9 +36,9 @@ public class RAV extends EpsilonStandaloneExample {
             System.err.println(
                 "Example: java -cp bin:lib/* " +
                 "it.uni.sim.architecturemodeling.launcher.validation.RAV " +
-                "src/it/uni/sim/architecturemodeling/launcher/models/weaving/rawebbrowser-mozilla.model " +
+                "../out/weaving/iot_<model>_thread_1.model " +
                 "src/it/uni/sim/architecturemodeling/launcher/metamodels/RA_ADL.ecore " +
-                "src/it/uni/sim/architecturemodeling/launcher/models/referencearchitectures/smartparking.ecore"
+                "../data/ra/iot.ecore"
             );
             System.exit(1);
         }

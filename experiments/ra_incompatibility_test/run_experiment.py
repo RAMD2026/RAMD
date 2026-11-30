@@ -1,25 +1,7 @@
-"""
-Run RAMD (unmodified pipeline code) on the mismatched (model, RA) pair
-built by build_mismatched_inputs.py.
+"""Run RAMD on the mismatched (IoT model, Smart Parking RA) inputs.
 
-This script only IMPORTS the existing pipeline modules (config_utils,
-graph_utils, mapping_core, llm_clients, semantic_utils) -- it does not
-edit them, and it does not touch LLM_mapping_RA.yml. All outputs of this
-script are written under experiments/ra_incompatibility_test/results/.
-
-Configuration mirrors the paper's "RAMD" ablation (Option 2 / per-component
-strategy, with RA-compliance refinement loop, few-shot examples, RA
-descriptions and RAG over the RA-DB) but WITHOUT the Known Mappings DB
-(+MK), since historical mappings from the correct domain would not be a
-meaningful signal for a deliberately incompatible RA target.
-
-Scope (narrowed after exploration): several domain pairs were tried
-(Smart Parking / Autonomous Driving forced onto the IoT RA, and onto a
-tightened Smart Parking RA). Only one pairing produced genuine, substantive
-RA-constraint violations: 3 IoT models forced onto the (tightened) Smart
-Parking RA. This script now only runs that pair.
-
-Requires OPENAI_API_KEY to be set in the environment before running.
+Config: RAMD without Known Mappings, tightened Smart Parking RA (ra/smartparking.ecore).
+Outputs: results/. Requires OPENAI_API_KEY.
 """
 
 import glob
@@ -34,14 +16,13 @@ from typing import Any, Dict, List
 EXPERIMENT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# Make the main pipeline modules importable without copying/modifying them.
 sys.path.insert(0, str(REPO_ROOT))
 
-# The pipeline modules use paths (e.g. "java/...") relative to the repo root.
+# Config paths are relative to the repo root.
 os.chdir(REPO_ROOT)
 
-from config_utils import load_ra_descriptions  # noqa: E402
-from graph_utils import (  # noqa: E402
+from ramd.config_utils import load_ra_descriptions  # noqa: E402
+from ramd.graph_utils import (  # noqa: E402
     load_mapping_file,
     get_graph_nodes,
     get_graph_edges,
@@ -49,20 +30,19 @@ from graph_utils import (  # noqa: E402
     get_ra_edge_set,
     get_ra_parent_map,
 )
-from llm_clients import build_llm_client  # noqa: E402
-from mapping_core import run_option2_mapping  # noqa: E402
-from semantic_utils import load_semantic_model  # noqa: E402
+from ramd.llm_clients import build_llm_client  # noqa: E402
+from ramd.mapping_core import run_option2_mapping  # noqa: E402
+from ramd.semantic_utils import load_semantic_model  # noqa: E402
 
 MISMATCHED_DIR = EXPERIMENT_DIR / "mismatched_inputs"
 RESULTS_DIR = EXPERIMENT_DIR / "results"
 
 PAIR_NAME = "iot_vs_smart_parking"
-RA_ECORE_FILE = "smartparking.ecore"
-RA_DESCRIPTION_FILE = "RA/smartparking_ra_components.txt"
+RA_ECORE_FILE = "experiments/ra_incompatibility_test/ra/smartparking.ecore"  # tightened Smart Parking RA
+RA_DESCRIPTION_FILE = "data/ra/smartparking_ra_components.txt"
 THREAD_ID = 9003  # tags the weaving .model side-effect files as ours
 
-# "RAMD" (no +MK) configuration -- same values as LLM_mapping_RA.yml's
-# mapping: block, minus the Known Mappings DB (mapping_knowledge_index=None).
+# "RAMD" configuration without the Known Mappings DB.
 MODEL_CFG = {"name": "chatgpt", "provider": "openai", "model": "gpt-4o-mini", "temperature": 0}
 API_KEYS_CFG = {"openai_env": "OPENAI_API_KEY"}
 
@@ -82,7 +62,7 @@ RECREATE_MAPPING_WITH_LLM = True
 RECREATE_WINDOW = 10
 BREAK_AFTER_RECREATE = True
 
-WEAVING_DIR = REPO_ROOT / "java" / "src" / "it" / "uni" / "sim" / "architecturemodeling" / "launcher" / "models" / "weaving"
+WEAVING_DIR = REPO_ROOT / "out" / "weaving"
 
 
 def save_json(path: Path, data: Any) -> None:
@@ -194,9 +174,7 @@ def run_pair(llm, semantic_model) -> List[Dict[str, Any]]:
             f"time={execution_time:.1f}s"
         )
 
-    # Move (not copy) this run's weaving side-effect files out of the shared
-    # pipeline directory into this experiment's own results folder, so no
-    # extra output is left behind outside experiments/ra_incompatibility_test/.
+    # Keep this run's weaving models with the experiment results.
     pair_weaving_dir.mkdir(parents=True, exist_ok=True)
     moved = 0
     if WEAVING_DIR.exists():

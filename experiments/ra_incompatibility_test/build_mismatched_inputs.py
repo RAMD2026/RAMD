@@ -1,18 +1,6 @@
-"""
-Build "mismatched" AADL model inputs for the RA-incompatibility experiment.
+"""Build inputs for the RA-incompatibility test: 3 IoT models with the Smart Parking RA.
 
-This script does NOT touch any file of the main RAMD pipeline. It only reads
-existing JSON model files from `mapping_data/` and writes NEW json files
-(model graph unchanged, `ra_reference` swapped with a different domain's RA)
-into `experiments/ra_incompatibility_test/mismatched_inputs/`.
-
-Scope (narrowed after exploration): earlier rounds tested several domain
-pairs (Smart Parking / Autonomous Driving forced onto the IoT RA, and onto a
-tightened Smart Parking RA). Only ONE pairing actually produced genuine,
-substantive RA-constraint violations under the current (fixed) Java
-validator and (tightened) smartparking.ecore: 3 specific IoT models forced
-onto the Smart Parking RA. The experiment is now scoped to exactly those 3
-models, which is what this script builds.
+Reads data/cleaned/ and writes mismatched_inputs/ (model graph unchanged, ra_reference swapped).
 """
 
 import copy
@@ -27,11 +15,10 @@ EXPERIMENT_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = EXPERIMENT_DIR / "mismatched_inputs"
 
 PAIR_NAME = "iot_vs_smart_parking"
-SOURCE_DOMAIN_FOLDER = "iot_mapping_files"
-TARGET_DOMAIN_FOLDER = "SMART_PARKING_mapping_files"
+SOURCE_DOMAIN_FOLDER = "iot"
+TARGET_DOMAIN_FOLDER = "sp"
 
-# The 3 IoT models that were found to genuinely violate the (tightened)
-# Smart Parking RA's structural/mandatory constraints.
+# IoT models that violate the tightened Smart Parking RA.
 SOURCE_FILES = [
     "mapping_An_AADL_Model_of_Smart_Home_System_MainControlRouter_MainControlRouter_impl_1_aaxl2.json",
     "mapping_An_AADL_Model_of_Smart_Home_System_smart_home_system_smart_home_impl_1_aaxl2.json",
@@ -39,16 +26,16 @@ SOURCE_FILES = [
 ]
 
 DOMAIN_META = {
-    "iot_mapping_files": {"domain": "iot", "ecore": "iot.ecore", "desc_file": "RA/iot_ra_components.txt"},
-    "SMART_PARKING_mapping_files": {"domain": "smart_parking", "ecore": "smartparking.ecore", "desc_file": "RA/smartparking_ra_components.txt"},
-    "SELF_DRIVING_CAR_mapping_files": {"domain": "autonomous_driving", "ecore": "autonomous_driving_system.ecore", "desc_file": "RA/autonomous_driving_system_ra_components.txt"},
+    "iot": {"domain": "iot", "ecore": "iot.ecore", "desc_file": "RA/iot_ra_components.txt"},
+    "sp": {"domain": "smart_parking", "ecore": "smartparking.ecore", "desc_file": "RA/smartparking_ra_components.txt"},
+    "sdc": {"domain": "autonomous_driving", "ecore": "autonomous_driving_system.ecore", "desc_file": "RA/autonomous_driving_system_ra_components.txt"},
 }
 
 
 def load_domain_ra_reference(domain_folder: str) -> Dict[str, Any]:
     """Load the (domain-wide, model-independent) ra_reference block once,
     from the first available JSON file of that domain."""
-    folder = REPO_ROOT / "mapping_data" / domain_folder
+    folder = REPO_ROOT / "data" / "cleaned" / domain_folder
     files = sorted(glob.glob(str(folder / "*.json")))
     if not files:
         raise FileNotFoundError(f"No JSON files found in {folder}")
@@ -59,7 +46,7 @@ def load_domain_ra_reference(domain_folder: str) -> Dict[str, Any]:
 
 def build_pair() -> List[str]:
     source_files = [
-        REPO_ROOT / "mapping_data" / SOURCE_DOMAIN_FOLDER / name for name in SOURCE_FILES
+        REPO_ROOT / "data" / "cleaned" / SOURCE_DOMAIN_FOLDER / name for name in SOURCE_FILES
     ]
     missing = [str(p) for p in source_files if not p.exists()]
     if missing:

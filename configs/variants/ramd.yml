@@ -1,0 +1,13 @@
+# RQ2: RAMD, full workflow without Known Mappings.
+mapping:
+  option: 2
+  check_RA_constraints: true
+  fewshot_learning: true
+  use_ra_descriptions: true
+  recreate_mapping_with_llm: true
+  break_after_recreate: false
+  use_chunking: false
+  use_semantic_filter: false
+  semantic_top_k: 6
+  mapping_knowledge_top_k: 5
+  mapping_knowledge_weight: 0.7

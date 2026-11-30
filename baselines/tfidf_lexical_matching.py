@@ -25,14 +25,7 @@ def normalize_text(text: str) -> str:
 
 
 def parse_ra_definitions(ra_txt_path: str) -> Dict[str, str]:
-    """
-    Parse file RA definitions:
-    Application: Provides ...
-    
-    IoTIM: Acts as ...
-    
-    ...
-    """
+    """Parse RA_spec blocks '<RA component>: <description>' separated by blank lines."""
     with open(ra_txt_path, "r", encoding="utf-8") as f:
         content = f.read().strip()
 
@@ -298,11 +291,26 @@ def run_experiment(mapping_folder: str, ra_txt_path: str, output_dir: str, top_k
     print(f"Mean accuracy (macro)   : {mean_model_accuracy:.4f}")
 
 
+def domain_paths(method: str):
+    """CLI: --domain/--out -> (cleaned-model folder, RA_spec file, output folder)."""
+    import argparse
+    import sys
+    repo_root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(repo_root))
+    from ramd.config_utils import DOMAINS, load_domain_config
+    ap = argparse.ArgumentParser(description=f"Baseline: {method}.")
+    ap.add_argument("--domain", required=True, choices=DOMAINS)
+    ap.add_argument("--out", help=f"Output folder (default: out/baselines/<domain>/{method}).")
+    args = ap.parse_args()
+    os.chdir(repo_root)
+    data = load_domain_config(args.domain)["data"]
+    out = args.out or os.path.join("out", "baselines", args.domain, method)
+    return data["input_folder"], data["ra_description_file"], out
+
+
 def main():
 
-    mapping_folder = "mapping_data/SMART_PARKING_mapping_files"
-    ra_txt_path = "RA/smartparking_ra_components.txt"
-    output_dir = "smartparking_tfidf_ra_matching"
+    mapping_folder, ra_txt_path, output_dir = domain_paths("tfidf_lexical_matching")
     top_k = 1
 
     run_experiment(

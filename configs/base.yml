@@ -1,0 +1,20 @@
+# Defaults shared by all variants. Variant files override "mapping" and "models".
+mapping:
+  execution_mode: sequential   # sequential | parallel
+  num_threads: 1               # one thread = one repetition over all models
+  max_iterations: 30           # N_max
+  stop_if_same: true
+  same_mapping_patience: 3     # p
+  recreate_window: 10          # w
+  use_ra_structural_info: false
+  chunk_size: 3
+  semantic_model_name: sentence-transformers/all-MiniLM-L6-v2
+
+models:
+  - name: chatgpt
+    provider: openai
+    model: gpt-4o-mini
+    temperature: 0
+
+api_keys:
+  openai_env: OPENAI_API_KEY

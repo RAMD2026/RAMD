@@ -1,0 +1,12 @@
+# IoT Device System RA, 25 models.
+data:
+  ra_ecore_file: data/ra/iot.ecore
+  ra_gramm_file: data/ra/iot.gramm
+  ra_description_file: data/ra/iot_ra_components.txt
+  input_folder: data/cleaned/iot
+  file_glob: "*.json"
+  known_mappings_csv: data/known_mappings/iot_ra_component_mapping_labels.csv
+  preprocess:
+    graphs_file: data/graphs/SMART_HOME_graphs.json
+    top_level_ra_only: false   # keep only top-level RA components
+    global_label_fallback: true

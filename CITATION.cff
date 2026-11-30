@@ -1,6 +1,8 @@
 cff-version: 1.2.0
 message: "If you use RAMD in your research, please cite the paper below."
 title: "RAMD: Reference Architecture Mapping Discovery"
+version: "1.0.0"
+date-released: "2026-11-30"
 repository-code: "https://github.com/RAMD2026/RAMD"
 doi: 10.5281/zenodo.20829399
 license: MIT

@@ -1,0 +1,13 @@
+# RQ2: RAMD without few-shot examples.
+mapping:
+  option: 2
+  check_RA_constraints: true
+  fewshot_learning: false
+  use_ra_descriptions: true
+  recreate_mapping_with_llm: true
+  break_after_recreate: true
+  use_chunking: false
+  use_semantic_filter: true
+  semantic_top_k: 5
+  mapping_knowledge_top_k: 3
+  mapping_knowledge_weight: 0.0

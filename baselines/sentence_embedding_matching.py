@@ -293,12 +293,27 @@ def find_mapping_files(input_dir: str) -> List[str]:
     return sorted(files)
 
 
+def domain_paths(method: str):
+    """CLI: --domain/--out -> (cleaned-model folder, RA_spec file, output folder)."""
+    import argparse
+    import sys
+    repo_root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(repo_root))
+    from ramd.config_utils import DOMAINS, load_domain_config
+    ap = argparse.ArgumentParser(description=f"Baseline: {method}.")
+    ap.add_argument("--domain", required=True, choices=DOMAINS)
+    ap.add_argument("--out", help=f"Output folder (default: out/baselines/<domain>/{method}).")
+    args = ap.parse_args()
+    os.chdir(repo_root)
+    data = load_domain_config(args.domain)["data"]
+    out = args.out or os.path.join("out", "baselines", args.domain, method)
+    return data["input_folder"], data["ra_description_file"], out
+
+
 def main():
     start_time = time.perf_counter()
 
-    input_dir = "mapping_data/SMART_PARKING_mapping_files"
-    ra_definitions = "RA/smartparking_ra_components.txt"
-    output_dir = "smartparking_output_embedding_matching"
+    input_dir, ra_definitions, output_dir = domain_paths("sentence_embedding_matching")
 
     model_name = "sentence-transformers/all-MiniLM-L6-v2"
     top_k = 1

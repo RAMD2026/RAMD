@@ -1,14 +1,6 @@
-"""
-Analyze the results produced by run_experiment.py and summarize the
-"incompatibility signals" RAMD exposes when a model is paired with the
-wrong Reference Architecture:
+"""Summarize run_experiment.py results into REPORT.md and summary.csv.
 
-  1. Compliance never reached (persistent RA-constraint violations).
-  2. Structural completeness violated (components left unmapped, phi(c_m) = -).
-
-Reads only from experiments/ra_incompatibility_test/results/ and writes
-REPORT.md + summary.csv into experiments/ra_incompatibility_test/.
-Does not import or touch any file of the main pipeline.
+Incompatibility signals: violations left after N_max iterations, unmapped components.
 """
 
 import csv
