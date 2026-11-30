@@ -1,6 +1,6 @@
 # RAMD: Reference Architecture Mapping Discovery
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20829399.svg)](https://doi.org/10.5281/zenodo.20829399)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20829398.svg)](https://doi.org/10.5281/zenodo.20829398)
 
 Artifact of the ICSE 2027 paper:
 
@@ -31,7 +31,8 @@ The artifact contains:
 
 ## Provenance
 
-- Archive (DOI): https://doi.org/10.5281/zenodo.20829399
+- Archive (DOI, all versions): https://doi.org/10.5281/zenodo.20829398
+- Version v2.0.0 (ICSE 2027 AE): https://doi.org/10.5281/zenodo.24686271
 - Source: https://github.com/RAMD2026/RAMD
 - Paper: [`paper/ICSE_2027.pdf`](paper/ICSE_2027.pdf)
 
