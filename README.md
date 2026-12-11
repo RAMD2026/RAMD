@@ -31,7 +31,7 @@ The artifact contains:
 
 ## Provenance
 
-- Archive (DOI): https://doi.org/10.5281/zenodo.24686271
+- Archive (DOI): https://doi.org/10.5281/zenodo.25093087
 - Source: https://github.com/RAMD2026/RAMD
 - Paper: [`paper/ICSE_2027.pdf`](paper/ICSE_2027.pdf)
 
