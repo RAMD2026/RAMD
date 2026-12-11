@@ -57,6 +57,10 @@ The artifact contains:
 
 **Software.** Docker (recommended), or Python 3.9–3.11 and Java 8+.
 
+**Tested.** Docker image (Debian 12, Python 3.9, OpenJDK 17) on Windows with Docker Desktop; local install (Option B) on macOS 26 with Python 3.9 and Java 8.
+
+**Recommended.** Docker on every OS. On Windows, use Docker Desktop with Linux containers.
+
 **Network.** Only `ramd map` and `ramd run` need internet and an OpenAI API key. All other commands run offline (outside Docker, the first run downloads the embedding model, about 90 MB).
 
 ### Option A: Docker
@@ -73,6 +77,12 @@ The second command runs the smoke test (see Usage).
 
 ### Option B: local
 
+Java must be on `PATH` (the compliance checker runs `java`). Check with:
+
+```bash
+java -version
+```
+
 ```bash
 pip install -r requirements.txt
 ```
@@ -85,7 +95,25 @@ The second command provides the `ramd` command. The checker is precompiled (`jav
 
 ### OpenAI API key (LLM runs only)
 
-Copy `.env.example` to `.env` and set `OPENAI_API_KEY`, or `export OPENAI_API_KEY=<key>`. With Docker, add `--env-file .env`.
+Only `ramd map`, `ramd run` and `experiments/ra_incompatibility_test/run_experiment.py` call the LLM; they need your own OpenAI API key. All other commands, including the smoke test and the analysis of the stored results, run without a key.
+
+Local: copy the template, then set `OPENAI_API_KEY=<key>` in `.env` (read by `ramd`):
+
+```bash
+cp .env.example .env
+```
+
+or set it for the current shell (needed for `run_experiment.py`):
+
+```bash
+export OPENAI_API_KEY=<key>
+```
+
+Docker: pass the same file to the container:
+
+```bash
+docker run --rm --env-file .env -v "$PWD/out:/ramd/out" ramd ramd map --domain iot --variant ramd-km --model An-AADL-Model-of-Smart-Home-System_smart_home_system
+```
 
 ---
 
@@ -93,9 +121,13 @@ Copy `.env.example` to `.env` and set `OPENAI_API_KEY`, or `export OPENAI_API_KE
 
 ### Quick start: smoke test (about 1 minute, no API key)
 
+Run from the repository root in a bash shell (Linux, macOS):
+
 ```bash
 ./scripts/smoke_test.sh
 ```
+
+On Windows, run it in the container with `docker run --rm ramd` (Option A).
 
 Expected output:
 

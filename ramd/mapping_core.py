@@ -40,7 +40,7 @@ from .semantic_utils import (
 
 from .config_utils import REPO_ROOT  # noqa: E402
 JAVA_DIR = REPO_ROOT / "java"
-CLASSPATH = "bin:lib/*"
+CLASSPATH = os.pathsep.join(("bin", "lib/*"))
 LAUNCHER_DIR = JAVA_DIR / "src/it/uni/sim/architecturemodeling/launcher"
 ARCHITECTURES_DIR = LAUNCHER_DIR / "models" / "architectures"
 WEAVING_DIR = REPO_ROOT / "out" / "weaving"
@@ -272,12 +272,13 @@ def check_constraints(mapping_model_path, ra_ecore_file):
             capture_output=True,
             text=True,
         )
-    except Exception as e:
-        print(f"[check_constraints] Error running Java: {e}")
-        return False, ""
+    except OSError as e:
+        raise RuntimeError(f"Cannot run 'java' (must be on PATH): {e}") from e
 
     stdout = result.stdout or ""
     stderr = result.stderr or ""
+    if "Could not find or load main class" in stderr:
+        raise RuntimeError(f"RA compliance checker did not start: {stderr.strip()}")
 
     if "All constraints have been satisfied" in stdout:
         return True, "All constraints have been satisfied"

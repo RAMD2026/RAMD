@@ -9,8 +9,9 @@ WORKDIR /ramd
 
 # CPU-only PyTorch first (keeps the image small), then the pinned requirements.
 COPY requirements.txt pyproject.toml ./
-RUN pip install --no-cache-dir torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu \
- && pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install --no-cache-dir --no-deps torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu \
+ && python -m pip install --no-cache-dir -r requirements.txt \
+ && python -m pip check
 
 COPY . .
 RUN pip install --no-cache-dir --no-deps -e .
